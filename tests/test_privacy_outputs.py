@@ -1,19 +1,56 @@
-"""End-to-end privacy scans for data products exposed by the project."""
-from fastapi.testclient import TestClient
+"""Opt-in production privacy scan for PostgreSQL, Neo4j and the HTTP API."""
+from __future__ import annotations
 
-from secopgraph.api import app
-from secopgraph.privacy import assert_no_raw_cedulas, contractor_label
+import os
+import re
 
-
-def test_mart_and_graph_payloads_do_not_contain_raw_cedulas() -> None:
-    raw_cedulas = ["123456789", "987654321"]
-    mart_rows = [{"contractor_id": contractor_label("CC", raw_cedulas[0], "private-test-salt")}]
-    graph_rows = [{"contractor": contractor_label("CC", raw_cedulas[1], "private-test-salt")}]
-    assert_no_raw_cedulas(mart_rows, raw_cedulas)
-    assert_no_raw_cedulas(graph_rows, raw_cedulas)
+import httpx
+import pytest
+from neo4j import GraphDatabase
+from sqlalchemy import create_engine, text
 
 
-def test_api_output_does_not_contain_raw_cedulas() -> None:
-    response = TestClient(app).get("/health")
-    assert response.status_code == 200
-    assert_no_raw_cedulas(response.json(), ["123456789", "987654321"])
+@pytest.mark.skipif(
+    not os.getenv("PRIVACY_INTEGRATION"), reason="requires running PostgreSQL, Neo4j and API"
+)
+def test_production_outputs_contain_no_raw_natural_person_ids() -> None:
+    dsn = os.environ["POSTGRES_DSN"]
+    forbidden_keys = {
+        "documento_proveedor",
+        "nit_del_proveedor_adjudicado",
+        "documento_ordenador",
+        "documento_supervisor",
+    }
+    engine = create_engine(dsn, future=True)
+    with engine.connect() as connection:
+        for dataset in ("jbjy-vk9h", "p6dx-8zbt"):
+            for key in forbidden_keys:
+                count = connection.execute(
+                    text("select count(*) from raw.raw_records "
+                         "where dataset=:dataset and payload_json::text like :pattern"),
+                    {"dataset": dataset, "pattern": f"%\\\"{key}\\\"%"},
+                ).scalar_one()
+                assert int(count) == 0
+    engine.dispose()
+
+    base_url = os.getenv("API_BASE_URL", "http://localhost:8000")
+    response = httpx.get(f"{base_url}/stats/benford", timeout=30)
+    response.raise_for_status()
+    serialized = response.text
+    for cedula in filter(None, os.getenv("PRIVACY_RAW_CEDULAS", "").split(",")):
+        assert cedula not in serialized
+
+    driver = GraphDatabase.driver(
+        os.getenv("NEO4J_URI", "bolt://localhost:7687"),
+        auth=(os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "change-me")),
+    )
+    try:
+        with driver.session() as session:
+            ids = [record["id"] for record in session.run("MATCH (c:Contractor) RETURN c.id AS id")]
+        assert all("documento" not in str(identifier).casefold() for identifier in ids)
+        natural_ids = [str(identifier) for identifier in ids
+                       if str(identifier).startswith("Persona natural #")]
+        assert all(re.fullmatch(r"Persona natural #[0-9a-f]{8}", identifier)
+                   for identifier in natural_ids)
+    finally:
+        driver.close()
