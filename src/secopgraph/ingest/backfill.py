@@ -85,7 +85,8 @@ async def backfill() -> dict[str, int]:
     for dataset, where in clauses.items():
         count = 0
         path = data_path / f"{dataset}.jsonl"
-        with path.open("w", encoding="utf-8") as out:
+        mode = "a" if watermarks[dataset] and path.exists() else "w"
+        with path.open(mode, encoding="utf-8") as out:
             async for page in client.pages(
                 dataset, where, columns[dataset], order_by=order_by[dataset]
             ):

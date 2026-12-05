@@ -72,7 +72,13 @@ def _read_jsonl(filename: str) -> list[dict[str, Any]]:
 
 
 def _contracts() -> list[dict[str, Any]]:
-    return _read_jsonl("jbjy-vk9h.jsonl")
+    rows = _read_jsonl("jbjy-vk9h.jsonl")
+    # Incremental exports append updated rows; expose one latest row per key.
+    deduped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        key = str(row.get("id_contrato") or row.get("id_del_proceso") or len(deduped))
+        deduped[key] = row
+    return list(deduped.values())
 
 
 def _number(value: Any) -> float | None:
