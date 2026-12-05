@@ -42,8 +42,9 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://secop:secop@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      PYTHONPATH: /opt/airflow/src
     ports: ["8080:8080"]
-    volumes: ["./dags:/opt/airflow/dags", "./src:/opt/airflow/src", "./data:/data"]
+    volumes: ["./dags:/opt/airflow/dags", "./src:/opt/airflow/src", "./dbt:/opt/airflow/dbt", "./data:/data"]
     depends_on: [postgres]
 volumes:
   pgdata:
