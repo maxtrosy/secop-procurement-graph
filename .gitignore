@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+data/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+*.py[cod]

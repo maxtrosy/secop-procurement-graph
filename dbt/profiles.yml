@@ -1,0 +1,12 @@
+secopgraph:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: postgres
+      user: secop
+      password: secop
+      port: 5432
+      dbname: secop
+      schema: analytics
+      threads: 2

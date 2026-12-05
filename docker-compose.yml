@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: secop
+      POSTGRES_USER: secop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secop}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secop"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-change-me}
+      NEO4J_PLUGINS: '["graph-data-science"]'
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+    ports: ["7474:7474", "7687:7687"]
+    volumes: ["neo4jdata:/data"]
+  api:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes: ["./data:/data"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "app/dashboard.py", "--server.address=0.0.0.0"]
+    env_file: .env
+    ports: ["8501:8501"]
+    volumes: ["./data:/data"]
+    depends_on: [api]
+  airflow:
+    image: apache/airflow:2.10.3-python3.12
+    command: standalone
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://secop:secop@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    ports: ["8080:8080"]
+    volumes: ["./dags:/opt/airflow/dags", "./src:/opt/airflow/src", "./data:/data"]
+    depends_on: [postgres]
+volumes:
+  pgdata:
+  neo4jdata:

@@ -1,0 +1,89 @@
+"""Region-scoped backfill. Raw exports are privacy-scrubbed before they reach disk."""
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+from secopgraph.config import settings
+from secopgraph.privacy import contractor_label
+from secopgraph.socrata import SocrataClient
+
+CONTRACTS = "jbjy-vk9h"
+PROCESSES = "p6dx-8zbt"
+CONTRACT_COLUMNS = (
+    "id_contrato,nit_entidad,nombre_entidad,departamento,ciudad,proceso_de_compra,estado_contrato,"
+    "modalidad_de_contratacion,fecha_de_firma,fecha_de_inicio_del_contrato,fecha_de_fin_del_contrato,"
+    "tipodocproveedor,documento_proveedor,proveedor_adjudicado,valor_del_contrato,ultima_actualizacion"
+)
+PROCESS_COLUMNS = (
+    "id_del_proceso,nit_entidad,departamento_entidad,fecha_de_publicacion_del,"
+    "fecha_de_ultima_publicaci,id_contrato,precio_base,modalidad_de_contratacion,"
+    "proveedores_invitados,respuestas_al_procedimiento,conteo_de_respuestas_a_ofertas,"
+    "proveedores_unicos_con_respuestas,estado_del_procedimiento,adjudicado,valor_total_adjudicacion"
+)
+
+
+def _safe_contract(row: dict[str, Any]) -> dict[str, Any]:
+    doc = row.pop("documento_proveedor", None)
+    dtype = row.pop("tipodocproveedor", None)
+    is_company = (dtype or "").strip().casefold() == "nit"
+    row["contractor_key"] = contractor_label(dtype, str(doc) if doc is not None else None,
+                                               settings.natural_person_salt)
+    if not is_company:
+        # SECOP's supplier display-name field can itself contain a natural person's name.
+        row.pop("proveedor_adjudicado", None)
+    # Contact and bank account fields are not needed for analysis and are excluded.
+    for key in list(row):
+        if any(term in key for term in ("cuenta", "representante_legal", "documento_ordenador",
+                                        "documento_supervisor", "documento_ordenador_de_pago")):
+            row.pop(key, None)
+    return row
+
+
+def _safe_process(row: dict[str, Any]) -> dict[str, Any]:
+    """Drop awardee names and identifiers; their document type is not reliably explicit here."""
+    for key in ("nombre_del_proveedor", "nit_del_proveedor_adjudicado", "codigoproveedor",
+                "nombre_del_adjudicador"):
+        row.pop(key, None)
+    return row
+
+
+async def backfill() -> dict[str, int]:
+    """Load contracts and processes from START_YEAR for the configured department."""
+    if len(settings.natural_person_salt) < 16:
+        raise RuntimeError(
+            "Set NATURAL_PERSON_SALT to at least 16 characters before ingesting data."
+        )
+    data_path = Path(settings.data_dir) / "raw"
+    data_path.mkdir(parents=True, exist_ok=True)
+    client = SocrataClient(settings.socrata_app_token, settings.socrata_page_size)
+    year_clause = f"fecha_de_firma >= '{settings.start_year}-01-01T00:00:00'"
+    clauses = {
+        CONTRACTS: f"departamento = '{settings.region_department}' AND {year_clause}",
+        PROCESSES: (
+            f"departamento_entidad = '{settings.region_department}' AND "
+            f"fecha_de_publicacion_del >= '{settings.start_year}-01-01T00:00:00'"
+        ),
+    }
+    columns = {CONTRACTS: CONTRACT_COLUMNS, PROCESSES: PROCESS_COLUMNS}
+    totals: dict[str, int] = {}
+    for dataset, where in clauses.items():
+        count = 0
+        path = data_path / f"{dataset}.jsonl"
+        with path.open("w", encoding="utf-8") as out:
+            async for page in client.pages(dataset, where, columns[dataset]):
+                for row in page:
+                    if dataset == CONTRACTS:
+                        row = _safe_contract(row)
+                    else:
+                        row = _safe_process(row)
+                    out.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    count += 1
+        totals[dataset] = count
+    return totals
+
+
+if __name__ == "__main__":
+    print(asyncio.run(backfill()))

@@ -1,0 +1,10 @@
+name: secopgraph
+version: 1.0.0
+config-version: 2
+profile: secopgraph
+model-paths: [models]
+snapshot-paths: [snapshots]
+test-paths: [tests]
+models:
+  secopgraph:
+    +materialized: view
