@@ -144,6 +144,16 @@ class RawWarehouse:
         with self.engine.connect() as connection:
             return int(connection.execute(statement).scalar_one())
 
+    def payload_rows(self, dataset: str) -> list[dict[str, Any]]:
+        """Return privacy-scrubbed payloads for downstream graph/statistics jobs."""
+        statement = select(raw_records.c.payload_json).where(raw_records.c.dataset == dataset)
+        with self.engine.connect() as connection:
+            payloads: list[dict[str, Any]] = []
+            payloads_raw: list[Any] = list(connection.execute(statement).scalars())
+            for payload in payloads_raw:
+                payloads.append(dict(payload))
+            return payloads
+
     def load(
         self,
         dataset: str,

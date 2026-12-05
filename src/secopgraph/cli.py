@@ -1,8 +1,12 @@
 """Command-line entry points for local pipeline operations."""
 import asyncio
+import json
 import sys
 
-from secopgraph.ingest.backfill import backfill
+from secopgraph.config import settings
+from secopgraph.graph.loader import GraphLoader
+from secopgraph.ingest.backfill import CONTRACTS, backfill
+from secopgraph.ingest.warehouse import RawWarehouse
 
 
 def main() -> None:
@@ -10,10 +14,19 @@ def main() -> None:
     if command in {"backfill", "incremental"}:
         print(asyncio.run(backfill()))
     elif command == "graph":
-        print(
-            "Graph load is not yet available: the initial implementation currently "
-            "exports scrubbed data only."
+        warehouse = RawWarehouse(settings.postgres_dsn)
+        loader = GraphLoader(
+            settings.neo4j_uri,
+            settings.neo4j_user,
+            settings.neo4j_password,
+            settings.postgres_dsn,
         )
+        try:
+            counts = loader.load_awards(warehouse.payload_rows(CONTRACTS))
+            statuses = loader.run_gds()
+            print(json.dumps({"nodes": counts.nodes, "edges": counts.edges, "gds": statuses}))
+        finally:
+            loader.close()
     elif command == "checks":
         print(
             "Data-quality checks are not yet available: the warehouse load "
