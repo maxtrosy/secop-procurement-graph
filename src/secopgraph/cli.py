@@ -8,6 +8,7 @@ from secopgraph.graph.loader import GraphLoader
 from secopgraph.ingest.backfill import CONTRACTS, backfill
 from secopgraph.ingest.warehouse import RawWarehouse
 from secopgraph.quality import warehouse_report
+from secopgraph.stats.report import production_report
 
 
 def main() -> None:
@@ -30,6 +31,8 @@ def main() -> None:
             loader.close()
     elif command == "checks":
         print(json.dumps(warehouse_report(settings.postgres_dsn), default=str))
+    elif command == "stats":
+        print(json.dumps(production_report(settings.postgres_dsn), default=str))
     else:
         print("Usage: python -m secopgraph.cli [backfill|incremental|graph]")
 
