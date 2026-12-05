@@ -14,6 +14,11 @@ def main() -> None:
             "Graph load is not yet available: the initial implementation currently "
             "exports scrubbed data only."
         )
+    elif command == "checks":
+        print(
+            "Data-quality checks are not yet available: the warehouse load "
+            "is the current boundary."
+        )
     else:
         print("Usage: python -m secopgraph.cli [backfill|incremental|graph]")
 
