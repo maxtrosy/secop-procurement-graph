@@ -30,6 +30,12 @@ MERGE (entity)-[award:AWARDED {contract_id: row.contract_id}]->(contractor)
 SET award.value = row.value, award.date = row.date
 """
 
+GRAPH_CONSTRAINTS = (
+    "CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (n:Entity) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT contractor_id IF NOT EXISTS FOR (n:Contractor) REQUIRE n.id IS UNIQUE",
+    "CREATE INDEX award_contract IF NOT EXISTS FOR ()-[r:AWARDED]-() ON (r.contract_id)",
+)
+
 
 @dataclass(frozen=True)
 class GraphCounts:
@@ -79,6 +85,8 @@ class GraphLoader:
         """MERGE scrubbed award rows in bounded batches and return graph counts."""
         records = [record for row in rows if (record := award_record(row))]
         with self.driver.session() as session:
+            for statement in GRAPH_CONSTRAINTS:
+                session.run(statement).consume()
             for start in range(0, len(records), batch_size):
                 session.run(AWARD_BATCH_CYPHER, rows=records[start:start + batch_size]).consume()
             result = session.run(
