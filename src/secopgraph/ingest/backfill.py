@@ -76,12 +76,15 @@ async def backfill() -> dict[str, int]:
         ),
     }
     columns = {CONTRACTS: CONTRACT_COLUMNS, PROCESSES: PROCESS_COLUMNS}
+    order_by = {CONTRACTS: "id_contrato", PROCESSES: "id_del_proceso"}
     totals: dict[str, int] = {}
     for dataset, where in clauses.items():
         count = 0
         path = data_path / f"{dataset}.jsonl"
         with path.open("w", encoding="utf-8") as out:
-            async for page in client.pages(dataset, where, columns[dataset]):
+            async for page in client.pages(
+                dataset, where, columns[dataset], order_by=order_by[dataset]
+            ):
                 cleaned_page = []
                 for row in page:
                     if dataset == CONTRACTS:

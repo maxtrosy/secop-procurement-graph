@@ -23,14 +23,23 @@ class SocrataClient:
         self.headers = {"X-App-Token": app_token} if app_token else {}
 
     async def pages(
-        self, dataset_id: str, where: str, select: str = "*"
+        self,
+        dataset_id: str,
+        where: str,
+        select: str = "*",
+        order_by: str = ":id",
     ) -> AsyncIterator[list[dict[str, Any]]]:
         """Yield ordered pages for a query, retrying transient failures."""
         offset = 0
         async with httpx.AsyncClient(timeout=90) as client:
             while True:
-                params = {"$where": where, "$select": select, "$limit": str(self.page_size),
-                          "$offset": str(offset), "$order": ":id"}
+                params = {
+                    "$where": where,
+                    "$select": select,
+                    "$limit": str(self.page_size),
+                    "$offset": str(offset),
+                    "$order": order_by,
+                }
                 for attempt in range(self.retries):
                     try:
                         response = await client.get(f"{BASE_URL}/{dataset_id}.json", params=params,
