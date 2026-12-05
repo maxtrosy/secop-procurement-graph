@@ -52,7 +52,7 @@ The default filter is Atlántico from 2019 onward. Raw downloads stay under igno
 
 ## Results from the reproducible run (2026-12-05)
 
-The quality gate passed **24 tests** (`1` Neo4j integration test is opt-in/skipped). Docker Desktop, PostgreSQL, Neo4j/GDS, Airflow, the API and Streamlit services were running.
+The quality gate passed **22 tests** with **2 opt-in integration tests skipped** (Neo4j merge and the production privacy scan). Docker Desktop, PostgreSQL, Neo4j/GDS, Airflow, the API and Streamlit services were running.
 
 | Layer | Rows |
 | --- | ---: |
