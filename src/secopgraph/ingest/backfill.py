@@ -23,7 +23,7 @@ PROCESS_COLUMNS = (
     "id_del_proceso,nit_entidad,departamento_entidad,fecha_de_publicacion_del,"
     "fecha_de_ultima_publicaci,id_contrato,precio_base,modalidad_de_contratacion,"
     "proveedores_invitados,respuestas_al_procedimiento,conteo_de_respuestas_a_ofertas,"
-    "proveedores_unicos_con_respuestas,estado_del_procedimiento,adjudicado,valor_total_adjudicacion"
+    "proveedores_unicos_con,estado_del_procedimiento,adjudicado,valor_total_adjudicacion"
 )
 
 
