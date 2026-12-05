@@ -24,6 +24,7 @@ from sqlalchemy import (
     func,
     select,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -37,8 +38,9 @@ raw_records = Table(
     Column("department", String(120)),
     Column("source_date", Date),
     Column("amount_cop", Float),
-    Column("payload_json", JSON, nullable=False),
+    Column("payload_json", JSON().with_variant(JSONB, "postgresql"), nullable=False),
     Column("loaded_at", DateTime(timezone=True), nullable=False),
+    schema="raw",
 )
 
 load_audit = Table(
@@ -54,6 +56,7 @@ load_audit = Table(
     Column("status", String(20), nullable=False),
     Column("duration_seconds", Float, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    schema="raw",
 )
 
 
@@ -114,7 +117,11 @@ class RawWarehouse:
     """Store scrubbed source rows with idempotent upserts and load audit records."""
 
     def __init__(self, dsn: str) -> None:
-        self.engine = create_engine(dsn, future=True)
+        self.engine = create_engine(
+            dsn,
+            future=True,
+            execution_options={"schema_translate_map": {"raw": None, "analytics": None}},
+        )
         _metadata.create_all(self.engine)
 
     def watermark(self, dataset: str) -> datetime | None:

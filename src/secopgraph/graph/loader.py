@@ -19,6 +19,7 @@ graph_results = Table(
     Column("score", Float),
     Column("community_id", String(255)),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    schema="analytics",
 )
 
 AWARD_BATCH_CYPHER = """
@@ -61,7 +62,11 @@ class GraphLoader:
 
     def __init__(self, uri: str, user: str, password: str, postgres_dsn: str) -> None:
         self.driver: Driver = GraphDatabase.driver(uri, auth=(user, password))
-        self.engine = create_engine(postgres_dsn, future=True)
+        self.engine = create_engine(
+            postgres_dsn,
+            future=True,
+            execution_options={"schema_translate_map": {"raw": None, "analytics": None}},
+        )
         _metadata.create_all(self.engine)
 
     def close(self) -> None:

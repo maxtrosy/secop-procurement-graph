@@ -52,12 +52,24 @@ The default filter is Atlántico from 2019 onward. Raw downloads stay under igno
 
 ## Current implementation status
 
-The repository is an initial scaffold. No backfill has been run in this workspace, so it has no real row counts, graph results, quality findings, or statistical results to report. In particular, the threshold bunching model, robust CDC upsert, complete dbt marts/snapshots, Neo4j graph loading, quality checks, and endpoint test suite remain to be implemented. Metrics must not be inferred from this README. The current statistical module provides first-digit Benford, HHI, Benjamini-Hochberg, and a descriptive threshold-window ratio only; the ratio is not the requested bunching estimator.
+The implementation milestones are present, but no production backfill has run in this workspace. The local quality gate run on 2026-12-04 passed **24 tests**, with **1 Neo4j integration test skipped** because Docker's Linux engine was unreachable. `dbt parse` also passed; `dbt build`, PostgreSQL loads, Neo4j/GDS execution and dashboard rendering were not run.
+
+### Results from this workspace
+
+No rows were loaded into raw, staging or marts, so loaded-row counts are **not measured**. No graph was loaded, so node and edge counts are **not measured**. No warehouse freshness, row-drift or missingness checks ran against production data, so data-quality results are **not measured**. No Benford, bunching, HHI, bidder-rate or FDR findings were generated from SECOP rows, so no entities are reported as flagged. The only data volume numbers above are source-side SoQL counts and must not be read as loaded-layer results.
+
+The statistical implementation now includes Benford chi-square and MAD, polynomial-counterfactual bunching with bootstrap CI, HHI, single-bidder rates, Benjamini-Hochberg control, and a transparent standardized score. The API, privacy scan, dbt models/snapshot, graph loader and dashboard are covered by local tests or opt-in integration tests; they still require the services and a real backfill for data-derived results.
 
 ## Limitations
 
 SECOP data includes revisions, missing values, potential duplicate contract records, imperfect text and amounts, and uneven process response counts. Entity budgets and the applicable legal thresholds vary; no exact procurement thresholds are asserted by this scaffold. All timestamps should be interpreted in Colombia time (UTC-5) when dates are compared. Benford conformity is not a fraud test, and concentration or bidder counts require context. Statistical signals are not proof of wrongdoing.
 
-## Next steps
+## Reproduce
 
-Implement the month-partitioned audited warehouse load, CDC/upsert, dbt snapshots and marts, verified annual SMMLV and entity-specific threshold reference, full GDS graph workflow, confidence-interval bunching estimator, FDR reporting, API pagination, and integration/fixture CI before making data-derived claims.
+1. Start Docker Desktop's Linux engine.
+2. Copy `.env.example` to `.env` and set a private `NATURAL_PERSON_SALT` with at least 16 characters.
+3. Run `./tasks.ps1 sync` and `./tasks.ps1 quality`.
+4. Run `./tasks.ps1 up`, `./tasks.ps1 backfill`, `./tasks.ps1 transform`, and `./tasks.ps1 graph`.
+5. Run `./tasks.ps1 api` or `./tasks.ps1 dashboard`.
+
+The direct equivalents are `uv sync --all-groups`, `uv run ruff check .`, `uv run mypy src`, `uv run pytest`, `docker compose up -d --build`, `uv run python -m secopgraph.cli backfill`, `docker compose run --rm api dbt build --project-dir dbt --profiles-dir dbt`, and `uv run streamlit run app/dashboard.py`. Run `NEO4J_INTEGRATION=1 uv run pytest tests/test_graph.py` only when a Neo4j GDS test instance is configured.
