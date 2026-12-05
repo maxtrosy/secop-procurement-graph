@@ -81,6 +81,8 @@ Plots generated from these results are in [`docs/img/benford.svg`](docs/img/benf
 
 SECOP data includes revisions, missing values, potential duplicate contract records, imperfect text and amounts, and uneven process response counts. Entity budgets and the applicable legal thresholds vary; no exact procurement thresholds are asserted by this scaffold. All timestamps should be interpreted in Colombia time (UTC-5) when dates are compared. Benford conformity is not a fraud test, and concentration or bidder counts require context. Statistical signals are not proof of wrongdoing.
 
+The process source repeats `id_del_proceso`, so raw source rows and unique warehouse keys differ. Socrata watermark columns are text; incremental runs order newest-first and apply the strict watermark client-side. dbt emits a non-fatal timestamp-type warning for the snapshot, and Neo4j emits a non-fatal GDS deprecation warning when dropping the projected graph. API availability and rate limits remain external dependencies.
+
 ## Reproduce
 
 1. Start Docker Desktop's Linux engine (`docker info` must succeed).
