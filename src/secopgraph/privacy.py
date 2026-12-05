@@ -1,6 +1,9 @@
 """Privacy-preserving identifiers for natural-person contractors."""
 import hashlib
 import hmac
+import json
+from collections.abc import Iterable
+from typing import Any
 
 
 def contractor_label(document_type: str | None, document: str | None, salt: str) -> str | None:
@@ -24,3 +27,15 @@ def contractor_label(document_type: str | None, document: str | None, salt: str)
         ).hexdigest()[:8]
         return f"Persona natural #{digest}"
     return f"NIT {normalized_document}"
+
+
+def contains_raw_cedula(value: Any, cedulas: Iterable[str]) -> bool:
+    """Return whether serialized output contains one of the forbidden cleartext IDs."""
+    serialized = json.dumps(value, ensure_ascii=False, default=str)
+    return any(cedula and cedula in serialized for cedula in cedulas)
+
+
+def assert_no_raw_cedulas(value: Any, cedulas: Iterable[str]) -> None:
+    """Raise an assertion error when an output leaks a natural-person cédula."""
+    if contains_raw_cedula(value, cedulas):
+        raise AssertionError("output contains a raw natural-person cédula")
