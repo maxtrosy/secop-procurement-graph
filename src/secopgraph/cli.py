@@ -7,6 +7,7 @@ from secopgraph.config import settings
 from secopgraph.graph.loader import GraphLoader
 from secopgraph.ingest.backfill import CONTRACTS, backfill
 from secopgraph.ingest.warehouse import RawWarehouse
+from secopgraph.quality import warehouse_report
 
 
 def main() -> None:
@@ -28,10 +29,7 @@ def main() -> None:
         finally:
             loader.close()
     elif command == "checks":
-        print(
-            "Data-quality checks are not yet available: the warehouse load "
-            "is the current boundary."
-        )
+        print(json.dumps(warehouse_report(settings.postgres_dsn), default=str))
     else:
         print("Usage: python -m secopgraph.cli [backfill|incremental|graph]")
 
