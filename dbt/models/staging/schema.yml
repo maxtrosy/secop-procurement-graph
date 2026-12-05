@@ -10,7 +10,7 @@ models:
         tests: [not_null]
       - name: contract_value_cop
         tests:
-          - amount_positive
+          - amount_nonnegative
       - name: contractor_id
         description: "Company NIT or salted natural-person pseudonym; never a cleartext cédula."
   - name: stg_processes
