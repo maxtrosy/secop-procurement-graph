@@ -74,7 +74,7 @@ class GraphLoader:
         self.driver.close()
 
     def load_awards(
-        self, rows: Iterable[Mapping[str, Any]], batch_size: int = 1_000
+        self, rows: Iterable[Mapping[str, Any]], batch_size: int = 10_000
     ) -> GraphCounts:
         """MERGE scrubbed award rows in bounded batches and return graph counts."""
         records = [record for row in rows if (record := award_record(row))]
