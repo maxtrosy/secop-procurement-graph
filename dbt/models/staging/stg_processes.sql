@@ -9,7 +9,7 @@ select
   source_date as published_date,
   source_updated_at,
   payload_json ->> 'modalidad_de_contratacion' as procedure_type,
-  nullif(payload_json ->> 'proveedores_unicos_con_respuestas', '')::integer as unique_bidders,
+  nullif(payload_json ->> 'proveedores_unicos_con', '')::integer as unique_bidders,
   payload_json ->> 'estado_del_procedimiento' as process_status,
   department
 from {{ source('raw', 'raw_records') }}
