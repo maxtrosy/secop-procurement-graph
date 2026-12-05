@@ -77,7 +77,10 @@ async def backfill() -> dict[str, int]:
     }
     watermarks = {CONTRACTS: contract_watermark, PROCESSES: process_watermark}
     columns = {CONTRACTS: CONTRACT_COLUMNS, PROCESSES: PROCESS_COLUMNS}
-    order_by = {CONTRACTS: "id_contrato", PROCESSES: "id_del_proceso"}
+    order_by = {
+        CONTRACTS: "ultima_actualizacion DESC" if contract_watermark else "id_contrato",
+        PROCESSES: "fecha_de_ultima_publicaci DESC" if process_watermark else "id_del_proceso",
+    }
     totals: dict[str, int] = {}
     for dataset, where in clauses.items():
         count = 0
@@ -87,6 +90,7 @@ async def backfill() -> dict[str, int]:
                 dataset, where, columns[dataset], order_by=order_by[dataset]
             ):
                 cleaned_page = []
+                watermark_boundary = False
                 for row in page:
                     current_watermark = watermarks[dataset]
                     source_time = source_updated_at(row)
@@ -96,6 +100,7 @@ async def backfill() -> dict[str, int]:
                         if current_watermark.tzinfo is None:
                             current_watermark = current_watermark.replace(tzinfo=UTC)
                         if source_time <= current_watermark:
+                            watermark_boundary = True
                             continue
                     if dataset == CONTRACTS:
                         row = _safe_contract(row)
@@ -106,6 +111,10 @@ async def backfill() -> dict[str, int]:
                     count += 1
                 if cleaned_page:
                     warehouse.load(dataset, cleaned_page)
+                if watermark_boundary:
+                    # The page is ordered newest-first on incremental runs;
+                    # older pages cannot contain records beyond the watermark.
+                    break
         totals[dataset] = count
     return totals
 
