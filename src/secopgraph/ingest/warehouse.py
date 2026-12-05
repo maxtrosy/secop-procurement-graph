@@ -117,11 +117,11 @@ class RawWarehouse:
     """Store scrubbed source rows with idempotent upserts and load audit records."""
 
     def __init__(self, dsn: str) -> None:
-        self.engine = create_engine(
-            dsn,
-            future=True,
-            execution_options={"schema_translate_map": {"raw": None, "analytics": None}},
-        )
+        self.engine = create_engine(dsn, future=True)
+        if self.engine.dialect.name == "sqlite":
+            self.engine = self.engine.execution_options(
+                schema_translate_map={"raw": None, "analytics": None}
+            )
         _metadata.create_all(self.engine)
 
     def watermark(self, dataset: str) -> datetime | None:

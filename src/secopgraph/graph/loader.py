@@ -62,11 +62,11 @@ class GraphLoader:
 
     def __init__(self, uri: str, user: str, password: str, postgres_dsn: str) -> None:
         self.driver: Driver = GraphDatabase.driver(uri, auth=(user, password))
-        self.engine = create_engine(
-            postgres_dsn,
-            future=True,
-            execution_options={"schema_translate_map": {"raw": None, "analytics": None}},
-        )
+        self.engine = create_engine(postgres_dsn, future=True)
+        if self.engine.dialect.name == "sqlite":
+            self.engine = self.engine.execution_options(
+                schema_translate_map={"raw": None, "analytics": None}
+            )
         _metadata.create_all(self.engine)
 
     def close(self) -> None:

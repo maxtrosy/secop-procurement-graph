@@ -48,3 +48,10 @@ services:
 volumes:
   pgdata:
   neo4jdata:
+
+networks:
+  default:
+    name: secop-procurement-graph
+    ipam:
+      config:
+        - subnet: 10.255.0.0/16
