@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
 from secopgraph.config import settings
-from secopgraph.ingest.warehouse import RawWarehouse
+from secopgraph.ingest.warehouse import RawWarehouse, source_updated_at
 from secopgraph.privacy import contractor_label
 from secopgraph.socrata import SocrataClient
 
@@ -65,16 +66,16 @@ async def backfill() -> dict[str, int]:
     process_watermark = warehouse.watermark(PROCESSES)
     year_clause = f"fecha_de_firma >= '{settings.start_year}-01-01T00:00:00'"
     clauses = {
-        CONTRACTS: f"departamento = '{settings.region_department}' AND "
-        + (f"ultima_actualizacion > '{contract_watermark.isoformat()}'"
-           if contract_watermark else year_clause),
+        # SECOP exposes the update columns as text, so timestamp comparisons are
+        # rejected by Socrata. Keep the year predicate server-side and apply the
+        # strict watermark in Python below.
+        CONTRACTS: f"departamento = '{settings.region_department}' AND {year_clause}",
         PROCESSES: (
             f"departamento_entidad = '{settings.region_department}' AND "
-            + (f"fecha_de_ultima_publicaci > '{process_watermark.isoformat()}'"
-               if process_watermark else
-               f"fecha_de_publicacion_del >= '{settings.start_year}-01-01T00:00:00'")
+            f"fecha_de_publicacion_del >= '{settings.start_year}-01-01T00:00:00'"
         ),
     }
+    watermarks = {CONTRACTS: contract_watermark, PROCESSES: process_watermark}
     columns = {CONTRACTS: CONTRACT_COLUMNS, PROCESSES: PROCESS_COLUMNS}
     order_by = {CONTRACTS: "id_contrato", PROCESSES: "id_del_proceso"}
     totals: dict[str, int] = {}
@@ -87,6 +88,15 @@ async def backfill() -> dict[str, int]:
             ):
                 cleaned_page = []
                 for row in page:
+                    current_watermark = watermarks[dataset]
+                    source_time = source_updated_at(row)
+                    if current_watermark and source_time:
+                        if source_time.tzinfo is None:
+                            source_time = source_time.replace(tzinfo=UTC)
+                        if current_watermark.tzinfo is None:
+                            current_watermark = current_watermark.replace(tzinfo=UTC)
+                        if source_time <= current_watermark:
+                            continue
                     if dataset == CONTRACTS:
                         row = _safe_contract(row)
                     else:
