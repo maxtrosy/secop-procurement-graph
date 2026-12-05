@@ -3,7 +3,15 @@ import math
 
 import pytest
 
-from secopgraph.stats.metrics import benford, benjamini_hochberg, bunching_ratio, hhi
+from secopgraph.stats.metrics import (
+    benford,
+    benjamini_hochberg,
+    bunching_estimate,
+    bunching_ratio,
+    combined_red_flag_score,
+    hhi,
+    single_bidder_rates,
+)
 
 
 def test_hhi_known_equal_split() -> None:
@@ -38,3 +46,27 @@ def test_bunching_ratio_known_window_counts() -> None:
     values = [89, 92, 95, 97, 102]
     # threshold=100 and 10% bandwidth: three below threshold, one in adjacent reference bin.
     assert bunching_ratio(values, threshold=100, bandwidth=0.1) == pytest.approx(3.0)
+
+
+def test_bunching_estimate_returns_bootstrap_interval() -> None:
+    values = [650, 700, 750, 800, 850, 910, 920, 930, 940, 950, 960, 970, 980, 990]
+    result = bunching_estimate(values, threshold=1000, bootstrap=40, seed=7)
+    low, high = result["bootstrap_ci"]
+    assert result["n"] == len(values)
+    assert result["observed_window"] == 9
+    assert low <= high
+
+
+def test_single_bidder_rates_exclude_missing_counts() -> None:
+    result = single_bidder_rates([
+        {"entity_id": "E1", "procedure_type": "Directa", "unique_bidders": 1},
+        {"entity_id": "E1", "procedure_type": "Directa", "unique_bidders": 2},
+        {"entity_id": "E1", "procedure_type": "Directa", "unique_bidders": None},
+    ])
+    assert result[("E1", "Directa")] == {"n": 2, "single_bidder": 1, "rate": 0.5}
+
+
+def test_combined_score_is_standardized_and_transparent() -> None:
+    result = combined_red_flag_score({"E1": {"hhi": 0.2}, "E2": {"hhi": 0.8}})
+    assert result["E1"]["z_hhi"] < 0
+    assert result["E2"]["score"] > 0
