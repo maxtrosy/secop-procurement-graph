@@ -17,11 +17,11 @@ The current contract request selects only: `id_contrato`, `nit_entidad`, `nombre
 
 ## Processes (`p6dx-8zbt`)
 
-Name: **SECOP II - Procesos de Contratación**. Useful fields: `id_del_proceso`, `nit_entidad` (text), `departamento_entidad`, `id_contrato`, `fecha_de_publicacion_del`, `fecha_de_ultima_publicaci`, `precio_base` (number), `modalidad_de_contratacion`, `proveedores_invitados`, `respuestas_al_procedimiento`, `respuestas_externas`, `conteo_de_respuestas_a_ofertas`, `proveedores_unicos_con_respuestas`, `estado_del_procedimiento`, `adjudicado`, `valor_total_adjudicacion`, `nit_del_proveedor_adjudicado`.
+Name: **SECOP II - Procesos de Contratación**. Useful fields: `id_del_proceso`, `nit_entidad` (text), `departamento_entidad`, `id_contrato`, `fecha_de_publicacion_del`, `fecha_de_ultima_publicaci`, `precio_base` (number), `modalidad_de_contratacion`, `proveedores_invitados`, `respuestas_al_procedimiento`, `respuestas_externas`, `conteo_de_respuestas_a_ofertas`, `proveedores_unicos_con`, `estado_del_procedimiento`, `adjudicado`, `valor_total_adjudicacion`, `nit_del_proveedor_adjudicado`.
 
 Response counts are not guaranteed to equal qualified bids. Joining process and contract records requires validating their identifiers and cardinality. Dataset schemas are live and may gain or rename fields.
 
-The current process request selects only: `id_del_proceso`, `nit_entidad`, `departamento_entidad`, `fecha_de_publicacion_del`, `fecha_de_ultima_publicaci`, `id_contrato`, `precio_base`, `modalidad_de_contratacion`, `proveedores_invitados`, `respuestas_al_procedimiento`, `conteo_de_respuestas_a_ofertas`, `proveedores_unicos_con_respuestas`, `estado_del_procedimiento`, `adjudicado`, and `valor_total_adjudicacion`. Supplier names and awardee identifiers are not selected.
+The current process request selects only: `id_del_proceso`, `nit_entidad`, `departamento_entidad`, `fecha_de_publicacion_del`, `fecha_de_ultima_publicaci`, `id_contrato`, `precio_base`, `modalidad_de_contratacion`, `proveedores_invitados`, `respuestas_al_procedimiento`, `conteo_de_respuestas_a_ofertas`, `proveedores_unicos_con`, `estado_del_procedimiento`, `adjudicado`, and `valor_total_adjudicacion`. Supplier names and awardee identifiers are not selected.
 
 ## Quirks and conventions
 

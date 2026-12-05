@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img" aria-labelledby="title desc">
+  <title id="title">Observed first digits of 188,216 contract amounts</title>
+  <desc id="desc">Bars show counts for digits 1 through 9 from the Atlántico contract layer.</desc>
+  <rect width="720" height="360" fill="white"/>
+  <text x="40" y="28" font-family="Arial" font-size="18" font-weight="bold">Benford first digits (n=188,216)</text>
+  <line x1="55" y1="305" x2="690" y2="305" stroke="#333"/>
+  <g fill="#2b6cb0">
+    <rect x="70" y="61" width="48" height="244"/><rect x="135" y="153" width="48" height="152"/>
+    <rect x="200" y="186" width="48" height="119"/><rect x="265" y="218" width="48" height="87"/>
+    <rect x="330" y="248" width="48" height="57"/><rect x="395" y="259" width="48" height="46"/>
+    <rect x="460" y="266" width="48" height="39"/><rect x="525" y="267" width="48" height="38"/>
+    <rect x="590" y="275" width="48" height="30"/>
+  </g>
+  <g font-family="Arial" font-size="13" text-anchor="middle" fill="#222">
+    <text x="94" y="325">1</text><text x="159" y="325">2</text><text x="224" y="325">3</text>
+    <text x="289" y="325">4</text><text x="354" y="325">5</text><text x="419" y="325">6</text>
+    <text x="484" y="325">7</text><text x="549" y="325">8</text><text x="614" y="325">9</text>
+  </g>
+  <text x="55" y="348" font-family="Arial" font-size="12">Source: raw jbjy-vk9h payloads; bars are observed counts.</text>
+</svg>
