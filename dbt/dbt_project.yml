@@ -5,6 +5,16 @@ profile: secopgraph
 model-paths: [models]
 snapshot-paths: [snapshots]
 test-paths: [tests]
+seed-paths: [seeds]
+snapshots:
+  secopgraph:
+    +target_schema: analytics
 models:
   secopgraph:
     +materialized: view
+seeds:
+  secopgraph:
+    smmlv:
+      +column_types:
+        year: integer
+        smmlv_cop: numeric(14, 2)

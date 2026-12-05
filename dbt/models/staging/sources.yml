@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: raw_records
+        description: "Scrubbed, audited rows loaded from the SECOP Socrata datasets."

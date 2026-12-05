@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_contracts
+    description: "Typed, latest raw contract records after the privacy scrub."
+    columns:
+      - name: contract_id
+        tests: [unique, not_null]
+      - name: entity_id
+        tests: [not_null]
+      - name: contract_value_cop
+        tests:
+          - amount_positive
+      - name: contractor_id
+        description: "Company NIT or salted natural-person pseudonym; never a cleartext cédula."
+  - name: stg_processes
+    description: "Typed procurement process records with available response counts."
+    columns:
+      - name: process_id
+        tests: [unique, not_null]
+      - name: entity_id
+        tests: [not_null]

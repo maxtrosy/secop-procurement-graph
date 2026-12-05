@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: dim_entity
+    columns:
+      - name: entity_id
+        tests: [unique, not_null]
+  - name: dim_contractor
+    columns:
+      - name: contractor_id
+        tests: [unique, not_null]
+  - name: dim_date
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+  - name: fct_contract
+    columns:
+      - name: contract_id
+        tests: [unique, not_null]
+      - name: entity_id
+        tests:
+          - relationships:
+              to: ref('dim_entity')
+              field: entity_id
+      - name: contractor_id
+        tests:
+          - relationships:
+              to: ref('dim_contractor')
+              field: contractor_id
+  - name: fct_process
+    columns:
+      - name: process_id
+        tests: [unique, not_null]
+  - name: agg_entity_concentration
+    columns:
+      - name: entity_id
+        tests: [not_null]
+      - name: hhi
+        tests: [not_null]
