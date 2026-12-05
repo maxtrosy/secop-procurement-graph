@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from secopgraph.config import settings
+from secopgraph.ingest.warehouse import RawWarehouse
 from secopgraph.privacy import contractor_label
 from secopgraph.socrata import SocrataClient
 
@@ -59,12 +60,19 @@ async def backfill() -> dict[str, int]:
     data_path = Path(settings.data_dir) / "raw"
     data_path.mkdir(parents=True, exist_ok=True)
     client = SocrataClient(settings.socrata_app_token, settings.socrata_page_size)
+    warehouse = RawWarehouse(settings.postgres_dsn)
+    contract_watermark = warehouse.watermark(CONTRACTS)
+    process_watermark = warehouse.watermark(PROCESSES)
     year_clause = f"fecha_de_firma >= '{settings.start_year}-01-01T00:00:00'"
     clauses = {
-        CONTRACTS: f"departamento = '{settings.region_department}' AND {year_clause}",
+        CONTRACTS: f"departamento = '{settings.region_department}' AND "
+        + (f"ultima_actualizacion > '{contract_watermark.isoformat()}'"
+           if contract_watermark else year_clause),
         PROCESSES: (
             f"departamento_entidad = '{settings.region_department}' AND "
-            f"fecha_de_publicacion_del >= '{settings.start_year}-01-01T00:00:00'"
+            + (f"fecha_de_ultima_publicaci > '{process_watermark.isoformat()}'"
+               if process_watermark else
+               f"fecha_de_publicacion_del >= '{settings.start_year}-01-01T00:00:00'")
         ),
     }
     columns = {CONTRACTS: CONTRACT_COLUMNS, PROCESSES: PROCESS_COLUMNS}
@@ -74,13 +82,17 @@ async def backfill() -> dict[str, int]:
         path = data_path / f"{dataset}.jsonl"
         with path.open("w", encoding="utf-8") as out:
             async for page in client.pages(dataset, where, columns[dataset]):
+                cleaned_page = []
                 for row in page:
                     if dataset == CONTRACTS:
                         row = _safe_contract(row)
                     else:
                         row = _safe_process(row)
+                    cleaned_page.append(row)
                     out.write(json.dumps(row, ensure_ascii=False) + "\n")
                     count += 1
+                if cleaned_page:
+                    warehouse.load(dataset, cleaned_page)
         totals[dataset] = count
     return totals
 
