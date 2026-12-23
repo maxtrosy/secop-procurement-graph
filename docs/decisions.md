@@ -2,7 +2,7 @@
 
 ## ADR 1: PostgreSQL plus Neo4j
 
-PostgreSQL supports auditable raw loads, SQL transformations and statistics. Neo4j is reserved for relationship traversal and graph algorithms. The current scaffold does not yet load either store.
+PostgreSQL supports auditable raw loads, SQL transformations and statistics. Neo4j is reserved for relationship traversal and graph algorithms. Both stores are loaded by the CLI and the daily DAG; row and node counts are in the README.
 
 ## ADR 2: Airflow orchestration
 
@@ -10,7 +10,7 @@ Airflow is selected to match the requested scheduled DAG and familiar operator e
 
 ## ADR 3: dbt snapshots
 
-dbt snapshots are intended to retain contract revisions as SCD Type 2. This is not implemented yet; source update timestamps and keys require validation against actual revision behavior.
+`dbt/snapshots/snap_contracts.sql` keeps contract revisions as SCD Type 2, keyed by `contract_id` and driven by the source update timestamp. The measured run holds one snapshot (188,813 rows), so it has not captured revisions yet; that needs later loads.
 
 ## ADR 4: Natural-person privacy
 
